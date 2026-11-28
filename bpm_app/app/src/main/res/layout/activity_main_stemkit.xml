@@ -298,20 +298,41 @@
                     android:padding="@dimen/card_padding"
                     android:visibility="gone">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/structure_title"
-                        android:textColor="@color/text_primary"
-                        android:textSize="@dimen/track_title_size" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/structure_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/track_title_size" />
+
+                        <ImageButton
+                            android:id="@+id/structureInfo"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginVertical="-12dp"
+                            android:layout_marginEnd="-12dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/cd_structure_info"
+                            android:padding="15dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_info"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/structureStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="@string/structure_idle"
+                        android:visibility="gone"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
@@ -492,13 +513,34 @@
                     android:padding="@dimen/card_padding"
                     android:visibility="gone">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/elements_title"
-                        android:textColor="@color/text_primary"
-                        android:textSize="@dimen/track_title_size" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/elements_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/track_title_size" />
+
+                        <ImageButton
+                            android:id="@+id/elementsInfo"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginVertical="-12dp"
+                            android:layout_marginEnd="-12dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/cd_elements_info"
+                            android:padding="15dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_info"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/elementsStatus"
@@ -506,7 +548,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:fontFeatureSettings="tnum"
-                        android:text="@string/elements_hint"
+                        android:visibility="gone"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 

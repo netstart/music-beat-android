@@ -55,8 +55,6 @@
 
     <!-- Elementos (separação de stems on-device) -->
     <string name="elements_title">Elementos</string>
-    <string name="elements_hint">Separe voz, bateria, baixo e outros para tocar cada um sozinho. Roda no aparelho.</string>
-    <string name="elements_need_model">Primeiro uso: baixa o modelo de IA (%1$d MB) uma única vez. Nenhum áudio sai do aparelho.</string>
     <string name="elements_downloading">Baixando modelo… %1$d%%</string>
     <string name="elements_separating">Separando elementos… %1$d%% · pode levar alguns minutos</string>
     <string name="elements_ready">Ouça só o que quiser: solo ou mudo em cada elemento</string>
@@ -95,8 +93,6 @@
     <string name="structure_title">Estrutura</string>
     <string name="structure_analyzing">Analisando a estrutura… pode levar alguns minutos</string>
     <string name="structure_none">Estrutura não detectada: sem batida clara</string>
-    <string name="structure_hint">Análise salva no aparelho. Se o 1 estiver fora, toque na contagem quando ouvir o 1</string>
-    <string name="structure_idle">Analise uma vez: a estrutura fica salva no aparelho e abre na hora nas próximas vezes</string>
     <string name="structure_wait_bpm">Disponível depois que o BPM for detectado</string>
     <string name="structure_busy_other">Analisando outra música… esta pode ser analisada em seguida</string>
     <string name="structure_deleted">Análise desta música apagada</string>
@@ -153,4 +149,8 @@
     <string name="structure_phrase_label">Frase %1$d de %2$d · %3$s</string>
     <string name="cd_manual_section_remove">Remover seção</string>
     <string name="cd_manual_section_up">Subir seção</string>
+    <string name="cd_structure_info">Sobre a estrutura</string>
+    <string name="cd_elements_info">Sobre os elementos</string>
+    <string name="structure_info">Mostra as seções da música, as frases e a contagem de 1 a 8.\n\nAnalise uma vez: a estrutura fica salva no aparelho e abre na hora nas próximas vezes.\n\nSe o 1 estiver fora, toque na contagem quando ouvir o 1.</string>
+    <string name="elements_info">Separe voz, bateria, baixo e outros para tocar cada um sozinho. Roda no aparelho.\n\nPrimeiro uso: baixa o modelo de IA (%1$d MB) uma única vez. Nenhum áudio sai do aparelho.</string>
 </resources>

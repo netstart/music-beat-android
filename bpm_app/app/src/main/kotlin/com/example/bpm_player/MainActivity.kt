@@ -19,12 +19,16 @@ import android.os.Environment
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.PopupWindow
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -871,6 +875,10 @@ class MainActivity : AppCompatActivity() {
             loopPhrase = if (loopPhrase != null || s == null || player == null) null else s.phraseAt(s.beatAt(player.currentPosition))
             renderPhraseLoop()
         }
+        binding.structureInfo.setOnClickListener { showInfo(it, getString(R.string.structure_info)) }
+        binding.elementsInfo.setOnClickListener {
+            showInfo(it, getString(R.string.elements_info, (StemSeparator.MODEL_BYTES / (1024 * 1024)).toInt()))
+        }
         binding.structureAnalyze.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             analyzeStructure()
@@ -963,15 +971,18 @@ class MainActivity : AppCompatActivity() {
         val uri = playingSongUri
         val busy = structureBusyUri
         binding.structureCard.visibility = if (uri != null) View.VISIBLE else View.GONE
-        binding.structureStatus.setText(when {
+        // Texto explicativo fica no balão do ícone ⓘ; aqui só estados
+        val status = when {
             s?.manual == true -> R.string.structure_manual
-            s != null -> R.string.structure_hint
+            s != null -> 0
             busy != null && busy == uri -> R.string.structure_analyzing
             busy != null -> R.string.structure_busy_other
             structureFailed -> R.string.structure_none
             structureBpm <= 0f -> R.string.structure_wait_bpm
-            else -> R.string.structure_idle
-        })
+            else -> 0
+        }
+        binding.structureStatus.visibility = if (status != 0) View.VISIBLE else View.GONE
+        if (status != 0) binding.structureStatus.setText(status)
         binding.structureProgress.visibility = if (busy != null && busy == uri) View.VISIBLE else View.GONE
         val ready = if (s != null) View.VISIBLE else View.GONE
         binding.structureBar.visibility = ready
@@ -1147,6 +1158,7 @@ class MainActivity : AppCompatActivity() {
         binding.elementsAction.visibility = View.VISIBLE
         binding.elementsAction.isEnabled = !busyElsewhere
         binding.elementsClear.visibility = if (stems != null) View.VISIBLE else View.GONE
+        binding.elementsStatus.visibility = View.VISIBLE
         when {
             !StemSeparator.isSupported(this) -> {
                 binding.elementsStatus.text = getString(R.string.elements_unsupported)
@@ -1168,13 +1180,30 @@ class MainActivity : AppCompatActivity() {
                 binding.elementsAction.text = getString(R.string.btn_retry)
             }
             StemSeparator.isModelReady(this) -> {
-                binding.elementsStatus.text = getString(R.string.elements_hint)
+                binding.elementsStatus.visibility = View.GONE
                 binding.elementsAction.text = getString(R.string.btn_separate)
             }
             else -> {
-                binding.elementsStatus.text = getString(R.string.elements_need_model, (StemSeparator.MODEL_BYTES / (1024 * 1024)).toInt())
+                binding.elementsStatus.visibility = View.GONE
                 binding.elementsAction.text = getString(R.string.btn_download_separate)
             }
+        }
+    }
+
+    /** Balão de informação (DESIGN_SYSTEM 4.15): abaixo do ícone, fecha ao tocar fora. */
+    private fun showInfo(anchor: View, text: String) {
+        val dp = resources.displayMetrics.density
+        val view = TextView(this).apply {
+            this.text = text
+            setTextColor(getColor(R.color.text_primary))
+            textSize = 13f
+            setPadding((12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
+            background = AppCompatResources.getDrawable(context, R.drawable.bg_info_balloon)
+        }
+        // Largura fixa: com WRAP_CONTENT o Gravity.END não sabe a largura e cola o balão na borda da tela
+        PopupWindow(view, (280 * dp).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            isOutsideTouchable = true
+            showAsDropDown(anchor, -(12 * dp).toInt(), 0, Gravity.END)
         }
     }
 

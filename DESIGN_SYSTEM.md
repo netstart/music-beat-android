@@ -274,6 +274,11 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - Validação inline (`error` 3.1): título e BPM (30–300) obrigatórios; frases inválidas marcam o campo da seção.
 - Com estrutura manual, o cartão Estrutura mostra "Estrutura manual (sua)", usa o nome dado a cada seção (cor pelo tipo, paleta 3.1.1), mostra o ritmo (`Frase 2 de 4 · Majao`) e o toque na contagem só orienta a ajustar o 1º tempo no formulário.
 
+### 4.15 Ícone de informação (balão)
+- Ao lado do título do cartão (Estrutura, Elementos): `ic_info` 18dp `text_secondary`, botão 48dp sem fundo, `contentDescription` "Sobre …".
+- Toque abre um balão (`PopupWindow`) ancorado abaixo do ícone: superfície `bg/icon-button`, raio 16dp, padding 12dp, texto `body` 13sp `text_primary`, largura máx. 280dp; toque fora fecha.
+- O texto explicativo fica só no balão; a linha de status do cartão aparece apenas para estados (analisando, falha, outra música, pronto).
+
 ### 4.9 Feedback textual
 - Toasts curtos para eventos assíncronos (resultado da detecção de BPM).
 - Nenhum diálogo/modal nesta fase — estados são comunicados inline (linha de status); confirmações curtas em Snackbar.
@@ -342,6 +347,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
+| 1.10 | 2026-11-28 | Ícone de informação com balão (4.15) no lugar do texto explicativo dos cartões Estrutura e Elementos. |
 | 1.9 | 2026-11-28 | Painel "Estrutura manual" (4.14); token `error` só para validação de campo. |
 | 1.8 | 2026-11-28 | Barras mais finas (BPM 8dp, progresso 6dp, estrutura 12dp); herói mais 20% menor (36–42sp). |
 | 1.7 | 2026-11-28 | Contagem tocável ("o 1 é aqui"), 48dp; o 1 acompanha pontes com compasso curto/longo. |
