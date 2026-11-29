@@ -34,6 +34,7 @@ class ManualSheet(
 
     fun show() {
         dialog.setContentView(b.root)
+        addHints(b.root)
         dialog.behavior.apply {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
@@ -85,6 +86,7 @@ class ManualSheet(
 
     private fun addRow(s: ManualSection): ItemManualSectionBinding {
         val row = ItemManualSectionBinding.inflate(activity.layoutInflater, b.manualSections, true)
+        addHints(row.root)
         row.sectionTitle.setText(s.title)
         row.sectionStructure.setText(s.structure)
         row.sectionPhrases.setText(s.phrases)

@@ -36,6 +36,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        addHints(binding.root)
         binding.settingsToolbar.setNavigationOnClickListener { finish() }
         binding.chooseStemsFolder.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)

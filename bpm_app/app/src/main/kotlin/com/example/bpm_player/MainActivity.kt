@@ -22,10 +22,8 @@ import android.view.MotionEvent
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -317,6 +315,7 @@ class MainActivity : AppCompatActivity() {
             binding = ActivityMainStemkitBinding.inflate(layoutInflater)
             Log.e("BPM_DEBUG", "binding inflate OK")
             setContentView(binding.root)
+            addHints(binding.root)
             Log.e("BPM_DEBUG", "setContentView OK")
 
             setupSongSheet()
@@ -1113,6 +1112,7 @@ class MainActivity : AppCompatActivity() {
         val icons = intArrayOf(R.drawable.ic_stem_drums, R.drawable.ic_stem_bass, R.drawable.ic_music_note, R.drawable.ic_stem_vocals)
         for (stem in intArrayOf(3, 0, 1, 2)) {
             val row = ItemStemBinding.inflate(layoutInflater, binding.stemRows, true)
+            addHints(row.root)
             val name = getString(names[stem])
             row.stemIcon.setImageResource(icons[stem])
             row.stemName.text = name
@@ -1155,6 +1155,9 @@ class MainActivity : AppCompatActivity() {
         binding.elementsClear.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             clearElements()
+        }
+        binding.elementsClear.setOnLongClickListener {
+            showInfo(it, getString(R.string.elements_clear_info)); true
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -1272,28 +1275,6 @@ class MainActivity : AppCompatActivity() {
                 binding.elementsStatus.visibility = View.GONE
                 binding.elementsAction.text = getString(R.string.btn_download_separate)
             }
-        }
-    }
-
-    /** Balão de informação (DESIGN_SYSTEM 4.15): abaixo do ícone, fecha ao tocar fora. */
-    private fun showInfo(anchor: View, text: CharSequence) {
-        val dp = resources.displayMetrics.density
-        val view = TextView(this).apply {
-            this.text = text
-            setTextColor(getColor(R.color.text_primary))
-            textSize = 13f
-            setPadding((12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
-            background = AppCompatResources.getDrawable(context, R.drawable.bg_info_balloon)
-        }
-        // Largura fixa: com WRAP_CONTENT o Gravity.END não sabe a largura e cola o balão na borda da tela
-        val width = (280 * dp).toInt()
-        PopupWindow(view, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
-            isOutsideTouchable = true
-            // Centrado no botão, mas a 16dp das bordas da tela
-            val loc = IntArray(2).also { anchor.getLocationOnScreen(it) }
-            val margin = (16 * dp).toInt()
-            val x = (loc[0] + anchor.width / 2 - width / 2).coerceIn(margin, resources.displayMetrics.widthPixels - width - margin)
-            showAtLocation(anchor, Gravity.NO_GRAVITY, x, loc[1] + anchor.height)
         }
     }
 

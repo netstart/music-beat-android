@@ -48,7 +48,7 @@ O design do BeatTrack sintetiza o que a pesquisa de mercado (2024–2026) aponto
 │  │   (Original) 1.00× · tempo   │  │  ← reset + fator na mesma linha
 │  ╰──────────────────────────────╯  │
 │                                 │
-│   ━━━━━━━━━━┃━━━━━━━━━━━•       │  ← slider expressivo (trilha 8dp)
+│   ━━━━━━━━━━┃━━━━━━━━━━━•       │  ← slider expressivo (trilha 6dp)
 │   40                  200       │
 │                                 │
 │  ╭──────────────────────────────╮  │
@@ -175,7 +175,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 ### 4.1 Slider primário (controle de BPM)
 - `com.google.android.material.slider.Slider`, `valueFrom/min` → `valueTo/max`, `stepSize=1`.
 - Estilo `BeatSlider` (M3 Expressive, Material ≥ 1.13): alça em pílula vertical `thumbWidth=4dp` × `thumbHeight=44dp`, vão `thumbTrackGapSize=6dp`, ponto de fim `trackStopIndicatorSize=4dp`.
-- BPM: `trackHeight=8dp`, `thumbHeight=28dp`. Scrubber da faixa: `trackHeight=6dp`, `thumbHeight=24dp`.
+- BPM: `trackHeight=6dp` (mesma espessura do scrubber), `thumbHeight=28dp`. Scrubber da faixa: `trackHeight=6dp`, `thumbHeight=24dp`.
 - `tickVisible=false`, `labelBehavior=floating`, label formatado (`"128 BPM"`).
 - Cores: ativo `accent`, inativo `outline`, thumb `accent`.
 - Min/max em `caption` (tertiary) nas extremidades, logo abaixo.
@@ -244,7 +244,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - Mesmo cartão `bg_card` do Now Playing; título `title`, status `body` `text_secondary`, progresso `LinearProgressIndicator` `accent`.
 - A separação **nunca começa sozinha**: só pelo botão **Separar elementos** (vira **Cancelar** durante o trabalho).
 - Trocar de música **não interrompe** a separação: ela termina em segundo plano; o cartão da outra música mostra "Separando outra música… N%" com o botão desabilitado.
-- Com os elementos prontos: linhas solo/mudo/volume e o botão **Limpar elementos** (`ic_delete` 18dp `text_secondary`), que apaga os arquivos da música atual e volta ao áudio original sem parar a reprodução.
+- Com os elementos prontos: linhas solo/mudo/volume e o botão **Limpar elementos** só com ícone (`ic_delete` 18dp `text_secondary`, IconButton 48dp `bg/icon-button`; toque longo mostra o balão), que apaga os arquivos da música atual e volta ao áudio original sem parar a reprodução.
 - Botões tonais `bg/icon-button`, altura 48dp, raio `radius/pill`, lado a lado com 8dp entre eles.
 - **Seletor de versão** logo abaixo do título: `MaterialButtonToggleGroup` com **Com IA** | **Sem IA**, cada um metade da largura, 48dp, contorno `outline`; o escolhido usa texto `accent` sobre `accent/light`, o outro `text_secondary`. Versão já separada ganha `ic_check` 18dp. Cada versão é separada, guardada e apagada à parte (o botão de limpar apaga só a escolhida); trocar de versão mantém a posição e a mesa (solo/mudo/volume) para comparar o mesmo trecho.
 
@@ -278,6 +278,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 
 ### 4.15 Ícone de informação (balão)
 - Ao lado do título do cartão (Estrutura, Elementos): `ic_info` 18dp `text_secondary`, botão 48dp sem fundo, `contentDescription` "Sobre …".
+- **Todo botão** (de todas as telas) mostra este balão no **toque longo**, com o que ele faz: por padrão o `contentDescription` (ou o texto); alguns têm texto próprio mais longo (Apagar estrutura, Editar estrutura, Limpar elementos).
 - Toque abre um balão (`PopupWindow`) ancorado abaixo do ícone: superfície `bg/icon-button`, raio 16dp, padding 12dp, texto `body` 13sp `text_primary`, largura máx. 280dp; toque fora fecha.
 - Botões só com ícone usam o mesmo balão no **toque longo** (nome da ação + explicação), ancorado no botão.
 - O texto explicativo fica só no balão; a linha de status do cartão aparece apenas para estados (analisando, falha, outra música, pronto).
@@ -350,6 +351,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
+| 1.15 | 2026-11-29 | Toque longo em todo botão mostra a dica (4.15); barra do BPM com a espessura da barra da música (6dp); Limpar elementos só com ícone. |
 | 1.14 | 2026-11-29 | Cartão Estrutura: Apagar e Editar à esquerda, Analisar ou os botões de frase à direita, numa linha só. |
 | 1.13 | 2026-11-29 | Cartão Elementos: seletor Com IA / Sem IA, cada versão separada e apagada à parte, para comparar. |
 | 1.12 | 2026-11-29 | Estrutura sempre no formato da edição manual (análise e catálogo do GitHub); gênero no título do cartão; legenda das cores no balão; botão Como preencher. |

@@ -63,6 +63,7 @@
     <string name="btn_separate">Separar elementos</string>
     <string name="btn_download_separate">Baixar modelo e separar</string>
     <string name="btn_clear_elements">Limpar elementos</string>
+    <string name="elements_clear_info">Limpar elementos\n\nApaga os elementos desta música só da versão escolhida (Com IA ou Sem IA); a outra continua salva.</string>
     <string name="songs_title_count">Músicas do dispositivo · %1$d</string>
     <string name="cd_songs_expand">Abrir lista de músicas</string>
     <string name="cd_songs_collapse">Recolher lista de músicas</string>
