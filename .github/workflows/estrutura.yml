@@ -1,10 +1,14 @@
-# Issue "Estrutura de música" aprovada (rótulo estrutura-aprovada, que só o mantenedor aplica) → pull request
-# com os arquivos em structures/. Sem testes aqui (AGENTS.md).
+# Estrutura de música: uma por música, nunca duplicada. O id (título + artista, igual ao app) é a chave:
+# structures/<id>/breakdown.json e a branch estrutura/<id>.
+# - Issue aberta: avisa se a música já está no catálogo (main) ou num pull request aberto.
+# - Rótulo estrutura-aprovada (só o mantenedor aplica): igual à main → fecha a issue; PR aberto da música → atualiza
+#   a branch e fecha a issue como duplicada; senão abre PR (Adiciona/Atualiza estrutura).
+# Título/corpo da issue são entrada não confiável: só via env, nunca ${{ }} dentro do shell. Sem testes aqui (AGENTS.md).
 name: Estrutura
 
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
 
 permissions:
   contents: write
@@ -12,30 +16,76 @@ permissions:
   issues: write
 
 jobs:
-  pr:
-    if: github.event.label.name == 'estrutura-aprovada'
+  aviso:
+    if: github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'estrutura')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Gravar arquivos da issue
-        id: write
-        env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
-        run: echo "id=$(node .github/scripts/estrutura-from-issue.mjs)" >> "$GITHUB_OUTPUT"
-
-      - name: Abrir pull request
+      - name: Avisar se a música já existe
         env:
           GH_TOKEN: ${{ github.token }}
-          ID: ${{ steps.write.outputs.id }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
           NUMBER: ${{ github.event.issue.number }}
-          TITLE: ${{ github.event.issue.title }}
+          REPO: ${{ github.repository }}
         run: |
-          branch="estrutura/$ID-$NUMBER"
+          set -euo pipefail
+          id=$(node .github/scripts/estrutura-from-issue.mjs --id)
+          [[ "$id" =~ ^[a-z0-9-]+$ ]] || { echo "id inválido"; exit 1; }
+          msg=""
+          if [ -f "structures/$id/breakdown.json" ]; then
+            msg="Esta música já está no catálogo: https://github.com/$REPO/blob/main/structures/$id/breakdown.json — aprovar esta issue **atualiza** a estrutura existente."
+          fi
+          pr=$(gh pr list --head "estrutura/$id" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            if [ -n "$msg" ]; then msg+=$'\n\n'; fi
+            msg+="Já há um pull request aberto para esta música: $pr — aprovar esta issue atualiza esse PR e fecha esta issue como duplicada."
+          fi
+          if [ -n "$msg" ]; then gh issue comment "$NUMBER" --body "$msg"; fi
+
+  pr:
+    if: github.event.action == 'labeled' && github.event.label.name == 'estrutura-aprovada'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gravar arquivos e abrir ou atualizar o pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          id=$(node .github/scripts/estrutura-from-issue.mjs)
+          [[ "$id" =~ ^[a-z0-9-]+$ ]] || { echo "id inválido"; exit 1; }
+          file="structures/$id/breakdown.json"
+          url="https://github.com/$REPO/blob/main/$file"
+
+          if [ -z "$(git status --porcelain -- structures)" ]; then
+            gh issue close "$NUMBER" --reason "not planned" --comment "Esta estrutura já está no catálogo, idêntica: $url"
+            exit 0
+          fi
+
+          name=$(node -e 'const c = require("./structures/songs.json")[process.argv[1]]; console.log(`${c.title} — ${c.artist}`.replace(/\s+/g, " "))' "$id")
+          if git cat-file -e "HEAD:$file" 2>/dev/null; then title="Atualiza estrutura: $name"; else title="Adiciona estrutura: $name"; fi
+
+          # Branch por música, sempre refeita a partir da main + arquivos novos (diff edita o arquivo existente).
+          branch="estrutura/$id"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
+          git fetch origin "+refs/heads/$branch:refs/remotes/origin/$branch" 2>/dev/null || true
+          lease=$(git rev-parse -q --verify "refs/remotes/origin/$branch" || true)
+          git switch -C "$branch"
           git add structures
-          git commit -m "$TITLE (#$NUMBER)"
-          git push -u origin "$branch"
-          gh pr create --base main --head "$branch" --title "$TITLE" --body "Closes #$NUMBER"
+          git commit -m "$title (#$NUMBER)"
+          git push --force-with-lease="refs/heads/$branch:$lease" origin "HEAD:refs/heads/$branch"
+
+          pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title"
+            gh pr comment "$pr" --body "Atualizado com a versão da #$NUMBER."
+            gh issue close "$NUMBER" --reason "not planned" --comment "Duplicada: esta música já tem pull request aberto, que foi atualizado com esta versão: $pr"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body "Closes #$NUMBER"
+          fi

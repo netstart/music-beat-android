@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Preenchido pelo app (**Estrutura manual → Enviar para o GitHub**). O formato está em `docs/EMUSICALITY_FORMATO.md`.
-        Depois de revisada, a issue recebe o rótulo `estrutura-aprovada` e um pull request adiciona os arquivos em `structures/`.
+        Depois de revisada, a issue recebe o rótulo `estrutura-aprovada` e um pull request adiciona os arquivos em `structures/` (se a música já existe, atualiza a mesma estrutura em vez de duplicar).
   - type: textarea
     id: musica
     attributes:
