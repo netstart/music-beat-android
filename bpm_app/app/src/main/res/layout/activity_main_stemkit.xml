@@ -553,6 +553,27 @@
                             app:tint="@color/text_secondary" />
                     </LinearLayout>
 
+                    <!-- Versão dos elementos: cada uma é separada, guardada e apagada à parte; trocar compara na mesma posição -->
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/elementsMethod"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:checkedButton="@id/elementsAi"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/elementsAi"
+                            style="@style/Widget.BeatTrack.MethodButton"
+                            android:text="@string/elements_ai" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/elementsDsp"
+                            style="@style/Widget.BeatTrack.MethodButton"
+                            android:text="@string/elements_dsp" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
                     <TextView
                         android:id="@+id/elementsStatus"
                         android:layout_width="match_parent"

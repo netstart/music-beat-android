@@ -89,6 +89,8 @@ class MainActivity : AppCompatActivity() {
     // Elementos (stems): o player toca o WAV de 8 canais e o StemMixer aplica solo/mudo/volume.
     private var stemMixer: StemMixer? = null
     private var playingStems: StemsFile? = null
+    private var stemsAi = true // versão escolhida no cartão: com IA (HTDemucs) ou sem IA (DspSeparator)
+    private var readyVersions = setOf<Boolean>() // versões já separadas da música atual (para o ✓ do seletor)
     private val stemControls = MutableList(StemMixer.STEMS) { StemControl() }
     private val stemRows = arrayOfNulls<ItemStemBinding>(StemMixer.STEMS)
 
@@ -785,7 +787,8 @@ class MainActivity : AppCompatActivity() {
     private fun startPlayback(uri: Uri) {
         if (uri != playingSongUri) return
         try {
-            val stems = if (StemSeparator.isSupported(this)) StemSeparator.cached(this, uri) else null
+            readyVersions = setOf(true, false).filter { StemSeparator.cached(this, uri, it) != null }.toSet()
+            val stems = StemSeparator.cached(this, uri, stemsAi)
             playingStems = stems
             exoPlayer = buildPlayer().also { player ->
                 player.repeatMode = if (isRepeating) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
@@ -1094,12 +1097,13 @@ class MainActivity : AppCompatActivity() {
 
     // ───────────────────────── Elementos (stems) ─────────────────────────
 
-    private fun StemState.belongsTo(): Uri? = when (this) {
-        is StemState.Downloading -> uri
-        is StemState.Separating -> uri
-        is StemState.Ready -> uri
-        is StemState.Failed -> uri
-        StemState.Idle -> null
+    /** Estado é da música e da versão (com/sem IA) mostradas no cartão? */
+    private fun StemState.isMine(uri: Uri): Boolean = when (this) {
+        is StemState.Downloading -> this.uri == uri && stemsAi
+        is StemState.Separating -> this.uri == uri && ai == stemsAi
+        is StemState.Ready -> this.uri == uri && ai == stemsAi
+        is StemState.Failed -> this.uri == uri && ai == stemsAi
+        StemState.Idle -> false
     }
 
     private fun setupElements() {
@@ -1131,8 +1135,21 @@ class MainActivity : AppCompatActivity() {
             val uri = playingSongUri ?: return@setOnClickListener
             when (StemSeparator.state.value) {
                 is StemState.Downloading, is StemState.Separating -> StemSeparator.cancel()
-                else -> StemSeparator.start(this, uri)
+                else -> StemSeparator.start(this, uri, stemsAi)
             }
+        }
+        // Sem IA funciona em qualquer aparelho; a IA precisa de 64-bit e 3 GB
+        stemsAi = StemSeparator.isSupported(this)
+        binding.elementsMethod.check(if (stemsAi) R.id.elementsAi else R.id.elementsDsp)
+        binding.elementsMethod.addOnButtonCheckedListener { group, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            group.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            stemsAi = id == R.id.elementsAi
+            val uri = playingSongUri ?: return@addOnButtonCheckedListener
+            // Mesma posição e mesma mesa (solo/mudo/volume): dá para comparar as duas versões no mesmo trecho
+            val stems = if (stemsAi in readyVersions) StemSeparator.cached(this, uri, stemsAi) else null
+            if (stems?.wav != playingStems?.wav) switchSource(stems)
+            renderElements()
         }
         binding.elementsClear.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -1166,7 +1183,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onStemState(state: StemState) {
-        if (state is StemState.Ready && state.uri == playingSongUri && playingStems == null) switchSource(state.stems)
+        val uri = playingSongUri
+        if (state is StemState.Ready && state.uri == uri) {
+            readyVersions = readyVersions + state.ai
+            if (state.ai == stemsAi && playingStems == null) switchSource(state.stems)
+        }
         renderElements(state)
     }
 
@@ -1182,18 +1203,20 @@ class MainActivity : AppCompatActivity() {
         player.playWhenReady = play
     }
 
-    /** Apaga os elementos da música que está tocando e volta ao áudio original. */
+    /** Apaga só a versão escolhida (com ou sem IA) dos elementos da música atual; a outra fica. */
     private fun clearElements() {
         val uri = playingSongUri ?: return
+        val ai = stemsAi
         switchSource(null) // solta o WAV antes de apagar
+        readyVersions = readyVersions - ai
         stemControls.indices.forEach { stemControls[it] = StemControl() }
         stemControls.indices.forEach { renderStemRow(it) }
         renderElements()
         lifecycleScope.launch(Dispatchers.IO) {
-            StemSeparator.delete(applicationContext, uri)
+            StemSeparator.delete(applicationContext, uri, ai)
             withContext(Dispatchers.Main) {
                 renderElements()
-                Snackbar.make(binding.root, R.string.elements_cleared, Snackbar.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, if (ai) R.string.elements_cleared_ai else R.string.elements_cleared_dsp, Snackbar.LENGTH_SHORT).show()
             }
         }
     }
@@ -1202,8 +1225,12 @@ class MainActivity : AppCompatActivity() {
         val uri = playingSongUri
         binding.elementsCard.visibility = if (uri == null) View.GONE else View.VISIBLE
         if (uri == null) return
-        val mine = state.belongsTo() == uri
-        val busyElsewhere = !mine && (state is StemState.Downloading || state is StemState.Separating)
+        val mine = state.isMine(uri)
+        val busy = state is StemState.Downloading || state is StemState.Separating
+        val busyElsewhere = !mine && busy
+        // ✓ na versão já separada desta música
+        binding.elementsAi.icon = if (true in readyVersions) AppCompatResources.getDrawable(this, R.drawable.ic_check) else null
+        binding.elementsDsp.icon = if (false in readyVersions) AppCompatResources.getDrawable(this, R.drawable.ic_check) else null
         val stems = playingStems
         binding.stemRows.visibility = if (stems != null) View.VISIBLE else View.GONE
         stems?.let { s -> stemRows.forEachIndexed { i, row -> row?.root?.visibility = if (s.silent[i]) View.GONE else View.VISIBLE } }
@@ -1213,7 +1240,7 @@ class MainActivity : AppCompatActivity() {
         binding.elementsClear.visibility = if (stems != null) View.VISIBLE else View.GONE
         binding.elementsStatus.visibility = View.VISIBLE
         when {
-            !StemSeparator.isSupported(this) -> {
+            stemsAi && !StemSeparator.isSupported(this) -> {
                 binding.elementsStatus.text = getString(R.string.elements_unsupported)
                 binding.elementsAction.visibility = View.GONE
             }
@@ -1224,15 +1251,19 @@ class MainActivity : AppCompatActivity() {
             mine && state is StemState.Downloading -> showProgress(getString(R.string.elements_downloading, state.percent), state.percent)
             mine && state is StemState.Separating -> showProgress(getString(R.string.elements_separating, state.percent), state.percent)
             busyElsewhere -> {
-                val pct = (state as? StemState.Separating)?.percent ?: (state as? StemState.Downloading)?.percent ?: 0
-                binding.elementsStatus.text = getString(R.string.elements_busy_other, pct)
+                val (pct, other) = when (state) {
+                    is StemState.Separating -> state.percent to (state.uri != uri)
+                    is StemState.Downloading -> state.percent to (state.uri != uri)
+                    else -> 0 to true
+                }
+                binding.elementsStatus.text = getString(if (other) R.string.elements_busy_other else R.string.elements_busy_method, pct)
                 binding.elementsAction.text = getString(R.string.btn_separate)
             }
             mine && state is StemState.Failed -> {
                 binding.elementsStatus.text = getString(R.string.elements_failed, state.reason)
                 binding.elementsAction.text = getString(R.string.btn_retry)
             }
-            StemSeparator.isModelReady(this) -> {
+            !stemsAi || StemSeparator.isModelReady(this) -> {
                 binding.elementsStatus.visibility = View.GONE
                 binding.elementsAction.text = getString(R.string.btn_separate)
             }
