@@ -19,6 +19,9 @@ import android.os.Environment
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -95,7 +98,9 @@ class MainActivity : AppCompatActivity() {
     private var structureBpm = 0f // BPM confiável da música atual; 0 = ainda não detectado (sem ele não dá para analisar)
     private var structureFailed = false
     private var structureBusyUri: Uri? = null // uma análise por vez; continua mesmo se a música mudar
-    private var autoStructure: StructureAnalyzer.SongStructure? = null // a detectada; a manual, se houver, vale no lugar dela
+    private var autoStructure: StructureAnalyzer.SongStructure? = null // a análise bruta (para "Preencher com a análise")
+    private var manualStructure: ManualStructure? = null // a que vale no cartão, no formato da edição manual
+    private var currentGenre: String? = null
     private var loopPhrase: IntRange? = null
 
     private val bpmHoldHandler = Handler(Looper.getMainLooper())
@@ -675,17 +680,8 @@ class MainActivity : AppCompatActivity() {
         structureBpm = 0f
         structureFailed = false
         autoStructure = null
-        showStructure(null)
-        lifecycleScope.launch(Dispatchers.IO) {
-            // A estrutura manual, se existir, vale no lugar da detectada
-            val manual = ManualStore.load(applicationContext, uri)?.let { runCatching { it.toSongStructure() }.getOrNull() }
-            val auto = StructureStore.load(applicationContext, uri)
-            withContext(Dispatchers.Main) {
-                if (isDestroyed || uri != playingSongUri) return@withContext
-                autoStructure = auto
-                (manual ?: auto)?.let { showStructure(it) }
-            }
-        }
+        currentGenre = null
+        showManual(null)
         stemControls.indices.forEach { renderStemRow(it) }
         renderElements()
 
@@ -725,22 +721,65 @@ class MainActivity : AppCompatActivity() {
                 val metaArtist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
                 val metaAlbum = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
                 val metaArtistName = metaArtist?.trim().orEmpty().ifEmpty { metaAlbum?.trim().orEmpty() }
+                val metaGenre = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE)?.trim().orEmpty()
                 val displayTitle = metaTitle?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackTitle
                 val finalArtist = metaArtistName
+                retriever.release()
                 withContext(Dispatchers.Main) {
+                    if (uri != playingSongUri) return@withContext
                     binding.trackTitle.text = displayTitle
                     currentArtist = finalArtist
+                    currentGenre = metaGenre
                     if (currentArtist?.isNotEmpty() == true) {
                         binding.trackStatus.text = getString(R.string.artist_format, finalArtist, getString(R.string.status_analyzing))
                     }
                 }
-                retriever.release()
+                loadStructure(uri, ManualSong(displayTitle, finalArtist, metaGenre, 0.0, ManualSheet.nowIso()))
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     binding.trackTitle.text = fallbackTitle
                 }
+                loadStructure(uri, ManualSong(fallbackTitle, "", "", 0.0, ManualSheet.nowIso()))
             }
         }
+    }
+
+    /**
+     * Estrutura da música (fora da main thread): a salva no aparelho; senão a do catálogo do GitHub; senão a
+     * análise antiga convertida. Tudo vira estrutura no formato da edição manual, para corrigir no formulário.
+     */
+    private suspend fun loadStructure(uri: Uri, song: ManualSong) {
+        val auto = StructureStore.load(applicationContext, uri)
+        val manual = ManualStore.load(applicationContext, uri)
+            ?: StructureCatalog.find(applicationContext, song.title, song.artist)?.also { ManualStore.save(applicationContext, uri, it) }
+            ?: auto?.let { toManual(it, song) }?.also { ManualStore.save(applicationContext, uri, it) }
+        withContext(Dispatchers.Main) {
+            if (isDestroyed || uri != playingSongUri) return@withContext
+            autoStructure = auto
+            showManual(manual)
+        }
+    }
+
+    private fun toManual(s: StructureAnalyzer.SongStructure, song: ManualSong) =
+        ManualStructure.fromDetected(s, song) { getString(it.labelRes()) }
+
+    /** Mostra a estrutura (formato manual) no cartão; inválida ou null = sem estrutura. */
+    private fun showManual(m: ManualStructure?) {
+        manualStructure = m
+        showStructure(m?.let { runCatching { it.toSongStructure() }.getOrNull() })
+    }
+
+    /** Apaga a estrutura salva e a análise: o cartão volta ao botão Analisar. */
+    private fun deleteStructure(uri: Uri) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            ManualStore.delete(applicationContext, uri)
+            StructureStore.delete(applicationContext, uri)
+        }
+        if (uri != playingSongUri) return
+        structureFailed = false
+        autoStructure = null
+        showManual(null)
+        Snackbar.make(binding.root, R.string.structure_deleted, Snackbar.LENGTH_SHORT).show()
     }
 
     private fun startPlayback(uri: Uri) {
@@ -852,20 +891,23 @@ class MainActivity : AppCompatActivity() {
             val player = exoPlayer ?: return@setOnClickListener
             val uri = playingSongUri ?: return@setOnClickListener
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            if (s.manual) {
+            val m = manualStructure ?: return@setOnClickListener
+            // Ritmos (Majao, Derecho…) marcados à mão se perderiam ao regravar as frases: aí só pelo formulário
+            if (m.sections.any { it.structure.isNotBlank() }) {
                 Snackbar.make(binding.root, R.string.structure_manual_tap, Snackbar.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val beat = Math.round((player.currentPosition - s.firstBeatMs) / s.beatMs).toInt().coerceIn(0, s.beatCount - 1)
             val adjusted = s.withOneAt(beat)
             if (adjusted === s) return@setOnClickListener
-            autoStructure = adjusted
+            val saved = ManualStructure.fromDetected(adjusted, m.song) { getString(it.labelRes()) }
+            manualStructure = saved
             structure = adjusted
             binding.structureBar.structure = adjusted
             loopPhrase = null
             renderPhraseLoop()
             updateStructureUi()
-            lifecycleScope.launch(Dispatchers.IO) { runCatching { StructureStore.save(applicationContext, uri, adjusted) } }
+            lifecycleScope.launch(Dispatchers.IO) { runCatching { ManualStore.save(applicationContext, uri, saved) } }
             Snackbar.make(binding.root, R.string.structure_one_set, Snackbar.LENGTH_SHORT).show()
         }
         binding.phraseLoopButton.setOnClickListener { v ->
@@ -875,7 +917,16 @@ class MainActivity : AppCompatActivity() {
             loopPhrase = if (loopPhrase != null || s == null || player == null) null else s.phraseAt(s.beatAt(player.currentPosition))
             renderPhraseLoop()
         }
-        binding.structureInfo.setOnClickListener { showInfo(it, getString(R.string.structure_info)) }
+        binding.structureInfo.setOnClickListener {
+            // Legenda das cores das seções (paleta 3.1.1) abaixo da explicação
+            val text = SpannableStringBuilder(getString(R.string.structure_info)).append("\n\n")
+            StructureAnalyzer.Kind.entries.forEachIndexed { i, k ->
+                if (i > 0) text.append("\n")
+                text.append("●", ForegroundColorSpan(getColor(k.colorRes())), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text.append("  ").append(getString(k.labelRes()))
+            }
+            showInfo(it, text)
+        }
         binding.elementsInfo.setOnClickListener {
             showInfo(it, getString(R.string.elements_info, (StemSeparator.MODEL_BYTES / (1024 * 1024)).toInt()))
         }
@@ -885,16 +936,18 @@ class MainActivity : AppCompatActivity() {
         }
         binding.structureDelete.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            val uri = playingSongUri ?: return@setOnClickListener
-            lifecycleScope.launch(Dispatchers.IO) { StructureStore.delete(applicationContext, uri) }
-            structureFailed = false
-            autoStructure = null
-            showStructure(null)
-            Snackbar.make(binding.root, R.string.structure_deleted, Snackbar.LENGTH_SHORT).show()
+            deleteStructure(playingSongUri ?: return@setOnClickListener)
         }
         binding.structureManual.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             openManualSheet()
+        }
+        // Botões só com ícone: toque longo explica (DESIGN_SYSTEM 4.15)
+        binding.structureDelete.setOnLongClickListener {
+            showInfo(it, getString(R.string.structure_delete_info)); true
+        }
+        binding.structureManual.setOnLongClickListener {
+            showInfo(it, "${it.contentDescription}\n\n${getString(R.string.manual_hint)}"); true
         }
     }
 
@@ -905,7 +958,7 @@ class MainActivity : AppCompatActivity() {
             val existing = withContext(Dispatchers.IO) { ManualStore.load(applicationContext, uri) }
             val bpm = if (structureBpm > 0f) structureBpm else detectedBpm
             val initial = existing ?: ManualStructure(
-                ManualSong(binding.trackTitle.text.toString(), currentArtist.orEmpty(), "", Math.round(bpm * 10) / 10.0, ""),
+                ManualSong(binding.trackTitle.text.toString(), currentArtist.orEmpty(), currentGenre.orEmpty(), Math.round(bpm * 10) / 10.0, ""),
                 trim = autoStructure?.let { Math.round(it.firstBeatMs) / 1000.0 } ?: 0.0,
                 lag = 0.0,
                 sections = listOf(ManualSection("Intro", "", "4")),
@@ -916,17 +969,11 @@ class MainActivity : AppCompatActivity() {
                 onSave = { m ->
                     lifecycleScope.launch {
                         withContext(Dispatchers.IO) { ManualStore.save(applicationContext, uri, m) }
-                        if (uri == playingSongUri) showStructure(m.toSongStructure())
+                        if (uri == playingSongUri) showManual(m)
                         Snackbar.make(binding.root, R.string.manual_saved, Snackbar.LENGTH_SHORT).show()
                     }
                 },
-                onDelete = {
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.IO) { ManualStore.delete(applicationContext, uri) }
-                        if (uri == playingSongUri) showStructure(autoStructure)
-                        Snackbar.make(binding.root, R.string.manual_deleted, Snackbar.LENGTH_SHORT).show()
-                    }
-                },
+                onDelete = { deleteStructure(uri) },
             ).show()
         }
     }
@@ -938,18 +985,23 @@ class MainActivity : AppCompatActivity() {
         if (bpm <= 0f || structureBusyUri != null) return
         structureBusyUri = uri
         renderStructureCard()
+        // Já no formato da edição manual, com os dados da música, para corrigir no formulário
+        val song = ManualSong(binding.trackTitle.text.toString(), currentArtist.orEmpty(), currentGenre.orEmpty(), 0.0, ManualSheet.nowIso())
         lifecycleScope.launch(Dispatchers.IO) {
             val found = runCatching {
                 AudioDecoder.decode(applicationContext, uri, 0L)?.let { StructureAnalyzer.analyze(it.samples, it.sampleRate, bpm) }
             }.onFailure { Log.e("BPM_STRUCT", "análise falhou: ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
             found?.let { runCatching { StructureStore.save(applicationContext, uri, it) } }
+            // A que já existe (editada ou do catálogo) continua valendo
+            val manual = ManualStore.load(applicationContext, uri)
+                ?: found?.let { toManual(it, song) }?.also { runCatching { ManualStore.save(applicationContext, uri, it) } }
             withContext(Dispatchers.Main) {
                 if (isDestroyed) return@withContext
                 structureBusyUri = null
                 if (uri == playingSongUri) {
                     autoStructure = found
-                    if (structure?.manual == true) renderStructureCard() // a manual continua valendo
-                    else { structureFailed = found == null; showStructure(found) }
+                    structureFailed = manual == null
+                    showManual(manual)
                 } else renderStructureCard()
             }
         }
@@ -972,8 +1024,9 @@ class MainActivity : AppCompatActivity() {
         val busy = structureBusyUri
         binding.structureCard.visibility = if (uri != null) View.VISIBLE else View.GONE
         // Texto explicativo fica no balão do ícone ⓘ; aqui só estados
+        val genre = manualStructure?.song?.genre.orEmpty()
+        binding.structureTitle.text = if (genre.isBlank()) getString(R.string.structure_title) else getString(R.string.structure_title_genre, genre)
         val status = when {
-            s?.manual == true -> R.string.structure_manual
             s != null -> 0
             busy != null && busy == uri -> R.string.structure_analyzing
             busy != null -> R.string.structure_busy_other
@@ -987,9 +1040,9 @@ class MainActivity : AppCompatActivity() {
         val ready = if (s != null) View.VISIBLE else View.GONE
         binding.structureBar.visibility = ready
         binding.structureLive.visibility = ready
-        binding.structureDelete.visibility = if (s != null && !s.manual) View.VISIBLE else View.GONE
-        binding.structureAnalyze.visibility = if (autoStructure == null && (s == null || s.manual)) View.VISIBLE else View.GONE
-        binding.structureManual.setText(if (s?.manual == true) R.string.manual_edit else R.string.manual_open)
+        binding.structureDelete.visibility = if (s != null) View.VISIBLE else View.GONE
+        binding.structureAnalyze.visibility = if (s == null) View.VISIBLE else View.GONE
+        binding.structureManual.contentDescription = getString(if (s != null) R.string.manual_edit else R.string.manual_open)
         binding.structureAnalyze.isEnabled = busy == null && structureBpm > 0f
         binding.structureAnalyze.setText(if (structureFailed) R.string.btn_retry else R.string.btn_analyze)
     }
@@ -1191,7 +1244,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Balão de informação (DESIGN_SYSTEM 4.15): abaixo do ícone, fecha ao tocar fora. */
-    private fun showInfo(anchor: View, text: String) {
+    private fun showInfo(anchor: View, text: CharSequence) {
         val dp = resources.displayMetrics.density
         val view = TextView(this).apply {
             this.text = text
@@ -1201,9 +1254,14 @@ class MainActivity : AppCompatActivity() {
             background = AppCompatResources.getDrawable(context, R.drawable.bg_info_balloon)
         }
         // Largura fixa: com WRAP_CONTENT o Gravity.END não sabe a largura e cola o balão na borda da tela
-        PopupWindow(view, (280 * dp).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+        val width = (280 * dp).toInt()
+        PopupWindow(view, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
             isOutsideTouchable = true
-            showAsDropDown(anchor, -(12 * dp).toInt(), 0, Gravity.END)
+            // Centrado no botão, mas a 16dp das bordas da tela
+            val loc = IntArray(2).also { anchor.getLocationOnScreen(it) }
+            val margin = (16 * dp).toInt()
+            val x = (loc[0] + anchor.width / 2 - width / 2).coerceIn(margin, resources.displayMetrics.widthPixels - width - margin)
+            showAtLocation(anchor, Gravity.NO_GRAVITY, x, loc[1] + anchor.height)
         }
     }
 

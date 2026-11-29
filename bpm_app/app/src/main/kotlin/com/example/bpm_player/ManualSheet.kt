@@ -59,6 +59,10 @@ class ManualSheet(
         }
         b.manualDelete.visibility = if (exists) View.VISIBLE else View.GONE
         b.manualDelete.setOnClickListener { v -> haptic(v); onDelete(); dialog.dismiss() }
+        b.manualHelp.setOnClickListener { v ->
+            haptic(v)
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MANUAL_URL)))
+        }
         b.manualGitHub.setOnClickListener { v ->
             haptic(v)
             val m = read(validate = true) ?: return@setOnClickListener
@@ -149,6 +153,7 @@ class ManualSheet(
 
     companion object {
         const val GITHUB_NEW_ISSUE = "https://github.com/netstart/music-beat-android/issues/new"
+        const val MANUAL_URL = "https://github.com/netstart/music-beat-android/blob/main/docs/MANUAL_ESTRUTURA.md"
 
         fun trimNumber(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else String.format(Locale.US, "%.3f", v).trimEnd('0')
 

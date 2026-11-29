@@ -305,10 +305,13 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/structureTitle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:ellipsize="end"
                             android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
                             android:text="@string/structure_title"
                             android:textColor="@color/text_primary"
                             android:textSize="@dimen/track_title_size" />
@@ -457,6 +460,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
@@ -464,41 +468,48 @@
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
                             android:minHeight="48dp"
                             android:text="@string/btn_analyze"
                             android:textColor="@color/text_primary"
                             app:backgroundTint="@color/bg_icon_button" />
 
-                        <!-- Apaga a análise salva da música atual -->
+                        <!-- Apaga a análise salva da música atual; toque longo mostra o balão -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/structureDelete"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minHeight="48dp"
-                            android:text="@string/btn_delete_analysis"
-                            android:textColor="@color/text_primary"
+                            style="@style/Widget.Material3.Button.IconButton.Filled"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="8dp"
+                            android:contentDescription="@string/btn_delete_analysis"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:padding="0dp"
                             android:visibility="gone"
                             app:backgroundTint="@color/bg_icon_button"
+                            app:cornerRadius="24dp"
                             app:icon="@drawable/ic_delete"
+                            app:iconGravity="textStart"
+                            app:iconSize="18dp"
+                            app:iconTint="@color/text_secondary" />
+
+                        <!-- Abre o painel "Estrutura manual" (DESIGN_SYSTEM 4.14) -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/structureManual"
+                            style="@style/Widget.Material3.Button.IconButton.Filled"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/manual_open"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:padding="0dp"
+                            app:backgroundTint="@color/bg_icon_button"
+                            app:cornerRadius="24dp"
+                            app:icon="@drawable/ic_edit"
+                            app:iconGravity="textStart"
                             app:iconSize="18dp"
                             app:iconTint="@color/text_secondary" />
                     </LinearLayout>
-
-                    <!-- Abre o painel "Estrutura manual" (DESIGN_SYSTEM 4.14) -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/structureManual"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:minHeight="48dp"
-                        android:text="@string/manual_open"
-                        android:textColor="@color/text_primary"
-                        app:backgroundTint="@color/bg_icon_button"
-                        app:icon="@drawable/ic_edit"
-                        app:iconSize="18dp"
-                        app:iconTint="@color/text_secondary" />
                 </LinearLayout>
 
                 <!-- Card Elementos: separação de stems on-device + mesa (solo/mudo/volume) -->

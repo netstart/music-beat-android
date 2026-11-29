@@ -72,6 +72,18 @@ class ManualStructureTest {
     }
 
     @Test
+    fun oneHereOnConvertedStructureSurvivesSaving() {
+        // Sem ritmos (como sai da análise): "o 1 é aqui" regrava as frases e a contagem tem de bater
+        val noLabels = manual().let { m -> m.copy(sections = m.sections.map { it.copy(structure = "") }) }
+            .let { ManualStructure.fromDetected(it.toSongStructure(), it.song) { k -> k.name } }
+        val adjusted = noLabels.toSongStructure().withOneAt(42)
+        val back = ManualStructure.fromDetected(adjusted, noLabels.song) { it.name }.toSongStructure()
+        assertEquals(1, back.count(42))
+        for (b in 0 until adjusted.beatCount) assertEquals("tempo $b", adjusted.count(b), back.count(b))
+        assertEquals(adjusted.sections.map { it.title }, back.sections.map { it.title })
+    }
+
+    @Test
     fun badPhrasesNameTheSection() {
         val m = manual().let { it.copy(sections = it.sections.toMutableList().also { l -> l[2] = l[2].copy(phrases = "[8, 8,") }) }
         val err = runCatching { m.toSongStructure() }.exceptionOrNull()

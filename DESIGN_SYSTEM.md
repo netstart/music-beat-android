@@ -253,10 +253,11 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - Hoje: **Elementos separados** — pasta escolhida pelo usuário (Storage Access Framework) ou armazenamento do app.
 
 ### 4.13 Cartão Estrutura (seções, frases e contagem)
-- Mesmo cartão `bg_card`, entre Now Playing e Elementos; título `title` "Estrutura" + status `body` `text_secondary`.
+- Mesmo cartão `bg_card`, entre Now Playing e Elementos; título `title` "Estrutura" (com o gênero da música: "Estrutura · Bachata", uma linha, reticências) + status `body` `text_secondary`.
+- Origem, nesta ordem: a salva no aparelho; a do **catálogo do GitHub** (`structures/`, baixada ao abrir a música); a análise. Todas ficam no formato da edição manual (4.14), para corrigir no lápis.
 - A análise **nunca começa sozinha**: só pelo botão **Analisar estrutura** (habilitado depois que o BPM é detectado). Ela decodifica a música inteira em thread de fundo e fica **salva no aparelho**; nas próximas vezes abre na hora. Em tempo real só a posição é acompanhada.
 - Durante a análise: `LinearProgressIndicator` indeterminado `accent`. Trocar de música não interrompe; o cartão da outra mostra "Analisando outra música…" com o botão desabilitado.
-- Com a análise pronta: botão **Apagar análise** (`ic_delete` 18dp `text_secondary`), que apaga o arquivo salvo e volta ao botão Analisar.
+- Com estrutura: botão **Apagar estrutura** só com ícone (`ic_delete`, IconButton 48dp `bg/icon-button`), que apaga a estrutura e a análise e volta ao botão Analisar. Na mesma linha, à direita, o botão **Editar estrutura** só com ícone (`ic_edit`, 48dp); toque longo em cada um mostra o balão (4.15). O balão do ⓘ traz a legenda das cores (paleta 3.1.1).
 - Botões tonais `bg/icon-button`, altura 48dp, raio `radius/pill` (mesma receita do cartão Elementos).
 - **Barra de seções** (`structureBar`, View de 48dp para o toque, faixa desenhada de 12dp, raio 4dp): blocos proporcionais à duração, cor da paleta 3.1.1, seção atual cheia, demais a 40%; linha de posição `text_primary` 2dp. Toque numa seção pula para o início dela.
 - **Linha de leitura**: nome da seção (`title`, na cor da seção) + "Frase 2 de 4" (`meta`, `tnum`).
@@ -265,18 +266,19 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - **Ações** (IconButton 48dp, `bg/icon-button`): frase anterior (`ic_skip_previous`), loop da frase (`ic_repeat`, `accent` quando ativo), próxima frase (`ic_skip_next`).
 - Estados: aguardando BPM, pronto para analisar, analisando, outra música em análise, sem estrutura (sem batida clara, com "Tentar novamente"), salva.
 
-### 4.14 Painel "Estrutura manual" (formulário no formato do emusicality)
-- Aberto pelo botão **Estrutura manual** do cartão Estrutura (vira **Editar estrutura manual** quando existe). É um `BottomSheetDialog` (`ManualSheetDialog`) que abre **expandido**, com o mesmo fundo `bg_sheet` (raio 24dp em cima) e a alça 32×4dp `text_tertiary` do painel de músicas; arrastar para baixo fecha.
+### 4.14 Painel "Editar estrutura" (formulário no formato do emusicality)
+- Aberto pelo botão de ícone **Editar estrutura** (`ic_edit`) do cartão Estrutura (**Escrever estrutura** quando ainda não há). Abaixo da explicação, botão tonal **Como preencher** (`ic_info`) abre o manual no GitHub (`docs/MANUAL_ESTRUTURA.md`). É um `BottomSheetDialog` (`ManualSheetDialog`) que abre **expandido**, com o mesmo fundo `bg_sheet` (raio 24dp em cima) e a alça 32×4dp `text_tertiary` do painel de músicas; arrastar para baixo fecha.
 - Conteúdo em `NestedScrollView`, padding 16dp, blocos com legenda `caption` caps (`ManualCaption`): **Música** (título, artista, gênero), **Tempo** (BPM, 1º tempo em segundos com o botão tonal **Agora** que copia a posição atual, atraso extra), **Seções**.
 - Campos: `TextInputLayout` contornado denso (`ManualField`), contorno e dica em foco `accent`, raio 12dp; números com `tnum`.
 - Cada seção é uma superfície `bg/icon-button` raio 16dp (`bg_manual_section`) com "SEÇÃO N" (`caption`), **subir** (`ic_arrow_up`) e **remover** (`ic_delete`) 48dp, e os campos Nome, Ritmo (opcional) e Frases (sintaxe do site; ajuda em `body` 12sp `text_secondary` acima da lista).
-- Ações, de cima para baixo: **Salvar estrutura** (botão cheio `accent` / `on/accent`, a única ação primária do painel), **Preencher com a análise automática**, **Enviar para o GitHub**, **Apagar estrutura manual** (`ic_delete`) — tonais `bg/icon-button`, 48dp, largura total.
+- Ações, de cima para baixo: **Salvar estrutura** (botão cheio `accent` / `on/accent`, a única ação primária do painel), **Preencher com a análise automática**, **Enviar para o GitHub**, **Apagar estrutura** (`ic_delete`) — tonais `bg/icon-button`, 48dp, largura total.
 - Validação inline (`error` 3.1): título e BPM (30–300) obrigatórios; frases inválidas marcam o campo da seção.
-- Com estrutura manual, o cartão Estrutura mostra "Estrutura manual (sua)", usa o nome dado a cada seção (cor pelo tipo, paleta 3.1.1), mostra o ritmo (`Frase 2 de 4 · Majao`) e o toque na contagem só orienta a ajustar o 1º tempo no formulário.
+- O cartão usa o nome dado a cada seção (cor pelo tipo, paleta 3.1.1) e mostra o ritmo (`Frase 2 de 4 · Majao`). O toque na contagem regrava as frases; se houver ritmos marcados à mão, só orienta a ajustar o 1º tempo no formulário.
 
 ### 4.15 Ícone de informação (balão)
 - Ao lado do título do cartão (Estrutura, Elementos): `ic_info` 18dp `text_secondary`, botão 48dp sem fundo, `contentDescription` "Sobre …".
 - Toque abre um balão (`PopupWindow`) ancorado abaixo do ícone: superfície `bg/icon-button`, raio 16dp, padding 12dp, texto `body` 13sp `text_primary`, largura máx. 280dp; toque fora fecha.
+- Botões só com ícone usam o mesmo balão no **toque longo** (nome da ação + explicação), ancorado no botão.
 - O texto explicativo fica só no balão; a linha de status do cartão aparece apenas para estados (analisando, falha, outra música, pronto).
 
 ### 4.9 Feedback textual
@@ -347,6 +349,8 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
+| 1.12 | 2026-11-29 | Estrutura sempre no formato da edição manual (análise e catálogo do GitHub); gênero no título do cartão; legenda das cores no balão; botão Como preencher. |
+| 1.11 | 2026-11-29 | Apagar análise e Estrutura manual viram botões só de ícone lado a lado; toque longo mostra o balão. |
 | 1.10 | 2026-11-28 | Ícone de informação com balão (4.15) no lugar do texto explicativo dos cartões Estrutura e Elementos. |
 | 1.9 | 2026-11-28 | Painel "Estrutura manual" (4.14); token `error` só para validação de campo. |
 | 1.8 | 2026-11-28 | Barras mais finas (BPM 8dp, progresso 6dp, estrutura 12dp); herói mais 20% menor (36–42sp). |
