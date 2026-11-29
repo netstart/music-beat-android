@@ -258,7 +258,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - Origem, nesta ordem: a salva no aparelho; a do **catálogo do GitHub** (`structures/`, baixada ao abrir a música); a análise. Todas ficam no formato da edição manual (4.14), para corrigir no lápis.
 - A análise **nunca começa sozinha**: só pelo botão **Analisar estrutura** (habilitado depois que o BPM é detectado). Ela decodifica a música inteira em thread de fundo e fica **salva no aparelho**; nas próximas vezes abre na hora. Em tempo real só a posição é acompanhada.
 - Durante a análise: `LinearProgressIndicator` indeterminado `accent`. Trocar de música não interrompe; o cartão da outra mostra "Analisando outra música…" com o botão desabilitado.
-- Com estrutura: botão **Apagar estrutura** só com ícone (`ic_delete`, IconButton 48dp `bg/icon-button`), que apaga a estrutura e a análise e volta ao botão Analisar. Na mesma linha, à direita, o botão **Editar estrutura** só com ícone (`ic_edit`, 48dp); toque longo em cada um mostra o balão (4.15). O balão do ⓘ traz a legenda das cores (paleta 3.1.1).
+- Com estrutura: botão **Apagar estrutura** só com ícone (`ic_delete`, IconButton 48dp `bg/icon-button`), que apaga a estrutura e a análise e volta ao botão Analisar. Ao lado, o botão **Editar estrutura** só com ícone (`ic_edit`, 48dp); os dois ficam à esquerda da última linha do cartão, e na mesma linha, alinhados à direita, ficam Analisar estrutura (sem estrutura) ou frase anterior / repetir frase / próxima frase (com estrutura). Toque longo em cada um mostra o balão (4.15). O balão do ⓘ traz a legenda das cores (paleta 3.1.1).
 - Botões tonais `bg/icon-button`, altura 48dp, raio `radius/pill` (mesma receita do cartão Elementos).
 - **Barra de seções** (`structureBar`, View de 48dp para o toque, faixa desenhada de 12dp, raio 4dp): blocos proporcionais à duração, cor da paleta 3.1.1, seção atual cheia, demais a 40%; linha de posição `text_primary` 2dp. Toque numa seção pula para o início dela.
 - **Linha de leitura**: nome da seção (`title`, na cor da seção) + "Frase 2 de 4" (`meta`, `tnum`).
@@ -350,6 +350,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
+| 1.14 | 2026-11-29 | Cartão Estrutura: Apagar e Editar à esquerda, Analisar ou os botões de frase à direita, numa linha só. |
 | 1.13 | 2026-11-29 | Cartão Elementos: seletor Com IA / Sem IA, cada versão separada e apagada à parte, para comparar. |
 | 1.12 | 2026-11-29 | Estrutura sempre no formato da edição manual (análise e catálogo do GitHub); gênero no título do cartão; legenda das cores no balão; botão Como preencher. |
 | 1.11 | 2026-11-29 | Apagar análise e Estrutura manual viram botões só de ícone lado a lado; toque longo mostra o balão. |

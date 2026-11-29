@@ -1043,6 +1043,7 @@ class MainActivity : AppCompatActivity() {
         val ready = if (s != null) View.VISIBLE else View.GONE
         binding.structureBar.visibility = ready
         binding.structureLive.visibility = ready
+        binding.phraseControls.visibility = ready
         binding.structureDelete.visibility = if (s != null) View.VISIBLE else View.GONE
         binding.structureAnalyze.visibility = if (s == null) View.VISIBLE else View.GONE
         binding.structureManual.contentDescription = getString(if (s != null) R.string.manual_edit else R.string.manual_open)
