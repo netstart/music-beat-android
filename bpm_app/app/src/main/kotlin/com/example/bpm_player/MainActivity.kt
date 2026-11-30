@@ -37,6 +37,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -175,6 +176,8 @@ class MainActivity : AppCompatActivity() {
         private var selectedPosition: Int = RecyclerView.NO_POSITION
         private var playingPosition: Int = RecyclerView.NO_POSITION
         private var showDragHandle: Boolean = false
+        // pesquisa: esconde as linhas que não batem, sem mexer nas posições (tocar/anterior/próxima usam a lista inteira)
+        private var query: String = ""
 
         private val colorAccent by lazy { ContextCompat.getColor(this@MainActivity, R.color.accent) }
         private val colorAccentLight by lazy { ContextCompat.getColor(this@MainActivity, R.color.accent_light) }
@@ -184,6 +187,9 @@ class MainActivity : AppCompatActivity() {
 
         inner class SongViewHolder(val binding: ItemSongBinding) : RecyclerView.ViewHolder(binding.root) {
             fun bind(song: Song, position: Int) {
+                val match = matches(song)
+                binding.root.visibility = if (match) View.VISIBLE else View.GONE
+                binding.root.layoutParams = binding.root.layoutParams.apply { height = if (match) ViewGroup.LayoutParams.WRAP_CONTENT else 0 }
                 binding.songTitle.text = song.title
                 binding.songArtist.text = song.artist
                 binding.songArtist.visibility = if (song.artist.isNotBlank()) View.VISIBLE else View.GONE
@@ -292,6 +298,14 @@ class MainActivity : AppCompatActivity() {
         fun getSongAt(position: Int): Song? = songs.getOrNull(position)
 
         fun songsList(): List<Song> = songs
+
+        fun matches(song: Song) = query.isBlank() ||
+            song.title.contains(query, ignoreCase = true) || song.artist.contains(query, ignoreCase = true)
+
+        fun setQuery(q: String) {
+            query = q.trim()
+            notifyDataSetChanged()
+        }
 
         fun setShowDragHandle(show: Boolean) {
             if (showDragHandle == show) return
@@ -411,6 +425,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupRecyclerViews() {
         songAdapter = SongAdapter()
+        binding.songSearch.doAfterTextChanged {
+            songAdapter.setQuery(it?.toString().orEmpty())
+            binding.songList.scrollToPosition(0)
+            updateEmptyState()
+        }
         binding.songList.layoutManager = LinearLayoutManager(this)
         binding.songList.adapter = songAdapter
         binding.songList.setHasFixedSize(true)
@@ -1534,9 +1553,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateEmptyState() {
         val isEmpty = songAdapter.songsList().isEmpty()
+        val noMatch = !isEmpty && songAdapter.songsList().none { songAdapter.matches(it) }
         binding.songsTitle.text = getString(R.string.songs_title_count, songAdapter.songsList().size)
-        if (isEmpty) {
-            binding.emptySongList.text = if (hasAudioPermission()) getString(R.string.empty_song_list) else getString(R.string.empty_song_list_no_permission)
+        if (isEmpty || noMatch) {
+            binding.emptySongList.text = when {
+                noMatch -> getString(R.string.search_no_results, binding.songSearch.text.toString().trim())
+                hasAudioPermission() -> getString(R.string.empty_song_list)
+                else -> getString(R.string.empty_song_list_no_permission)
+            }
             binding.emptySongList.visibility = View.VISIBLE
             binding.songList.visibility = View.GONE
         } else {

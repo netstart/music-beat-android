@@ -227,7 +227,8 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - Modo de ordenação: **Título** (A→Z), **Artista** (A→Z + título), **Manual** (drag com long-press).
 - Toque no rótulo de ordenação (alvo ≥ 48dp) abre a escolha. Modo e ordem manual ficam salvos no aparelho (`SharedPreferences` `song_sort`); músicas novas entram no fim da ordem manual.
 - Handle de drag (`ic_drag`) visível apenas no modo **Manual**.
-- Estado vazio: texto centrado ("Nenhuma música encontrada no dispositivo" ou pedido de permissão).
+- **Pesquisa** no topo da lista aberta: campo `ManualField` com `ic_search` e limpar (X); filtra título ou artista enquanto digita, sem mudar a ordem.
+- Estado vazio: texto centrado ("Nenhuma música encontrada no dispositivo", pedido de permissão ou "Nenhuma música com \"…\"").
 
 ### 4.8 Botões do rodapé (ações)
 - Estilo `Widget.Material3.Button.IconButton.Filled`, 40×40dp, raio 20dp, **sem texto**.
@@ -350,12 +351,11 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
-<<<<<<< HEAD
+| 1.17 | 2026-11-30 | Pesquisa no topo da lista de músicas (4.7): filtra por título ou artista enquanto digita. |
+| 1.16 | 2026-11-30 | Sai a separação Sem IA: o cartão Elementos volta a ter só a separação com IA. |
 | 1.15 | 2026-11-29 | Toque longo em todo botão mostra a dica (4.15); barra do BPM com a espessura da barra da música (6dp); Limpar elementos só com ícone. |
 | 1.14 | 2026-11-29 | Cartão Estrutura: Apagar e Editar à esquerda, Analisar ou os botões de frase à direita, numa linha só. |
 | 1.13 | 2026-11-29 | Cartão Elementos: seletor Com IA / Sem IA, cada versão separada e apagada à parte, para comparar. |
-=======
->>>>>>> parent of fedac98 (Elementos com IA e sem IA: separação por filtros (HPSS + centro do estéreo + grave) ao lado do HTDemucs, seletor para comparar e limpar cada versão à parte)
 | 1.12 | 2026-11-29 | Estrutura sempre no formato da edição manual (análise e catálogo do GitHub); gênero no título do cartão; legenda das cores no balão; botão Como preencher. |
 | 1.11 | 2026-11-29 | Apagar análise e Estrutura manual viram botões só de ícone lado a lado; toque longo mostra o balão. |
 | 1.10 | 2026-11-28 | Ícone de informação com balão (4.15) no lugar do texto explicativo dos cartões Estrutura e Elementos. |
