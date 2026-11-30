@@ -63,16 +63,12 @@
     <string name="btn_separate">Separar elementos</string>
     <string name="btn_download_separate">Baixar modelo e separar</string>
     <string name="btn_clear_elements">Limpar elementos</string>
-    <string name="elements_clear_info">Limpar elementos\n\nApaga os elementos desta música só da versão escolhida (Com IA ou Sem IA); a outra continua salva.</string>
+    <string name="elements_clear_info">Limpar elementos\n\nApaga os elementos separados desta música e volta ao áudio original.</string>
     <string name="songs_title_count">Músicas do dispositivo · %1$d</string>
     <string name="cd_songs_expand">Abrir lista de músicas</string>
     <string name="cd_songs_collapse">Recolher lista de músicas</string>
     <string name="elements_busy_other">Separando outra música… %1$d%% · esta pode ser separada em seguida</string>
-    <string name="elements_cleared_ai">Elementos com IA desta música apagados</string>
-    <string name="elements_cleared_dsp">Elementos sem IA desta música apagados</string>
-    <string name="elements_ai">Com IA</string>
-    <string name="elements_dsp">Sem IA</string>
-    <string name="elements_busy_method">Separando a outra versão… %1$d%% · esta pode ser separada em seguida</string>
+    <string name="elements_cleared">Elementos desta música apagados</string>
     <string name="settings_title">Configurações</string>
     <string name="settings_stems_title">Elementos separados</string>
     <string name="settings_stems_desc">Onde salvar a separação de cada música. Ocupa cerca de 85 MB por minuto de música.</string>
@@ -158,5 +154,5 @@
     <string name="cd_elements_info">Sobre os elementos</string>
     <string name="structure_delete_info">Apagar estrutura\n\nApaga a estrutura desta música (a analisada e a editada) e volta ao botão Analisar estrutura.</string>
     <string name="structure_info">Mostra as seções da música, as frases e a contagem de 1 a 8.\n\nSe a música estiver no catálogo do BeatTrack no GitHub, a estrutura vem pronta. Senão, analise uma vez: ela fica salva no aparelho e dá para corrigir no lápis.\n\nSe o 1 estiver fora, toque na contagem quando ouvir o 1.</string>
-    <string name="elements_info">Separe voz, bateria, baixo e outros para tocar cada um sozinho. Roda no aparelho e nenhum áudio sai dele.\n\nCom IA: melhor separação, leva alguns minutos. No primeiro uso baixa o modelo (%1$d MB) uma única vez.\n\nSem IA: filtros de áudio, bem mais rápido, mas um elemento vaza mais no outro.\n\nSepare as duas e troque entre elas para comparar; a lixeira apaga só a versão escolhida.</string>
+    <string name="elements_info">Separe voz, bateria, baixo e outros para tocar cada um sozinho. Roda no aparelho.\n\nPrimeiro uso: baixa o modelo de IA (%1$d MB) uma única vez. Nenhum áudio sai do aparelho.</string>
 </resources>

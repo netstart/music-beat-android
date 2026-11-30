@@ -28,13 +28,13 @@ import java.nio.channels.FileChannel
 import java.security.MessageDigest
 import kotlin.math.sqrt
 
-/** Estado da separação, ligado à música ([uri]) e à versão ([ai] = HTDemucs; senão [DspSeparator]). */
+/** Estado da separação, sempre ligado à música ([uri]) a que se refere. */
 sealed class StemState {
     object Idle : StemState()
-    data class Downloading(val uri: Uri, val percent: Int) : StemState() // só a versão com IA baixa modelo
-    data class Separating(val uri: Uri, val ai: Boolean, val percent: Int) : StemState()
-    data class Ready(val uri: Uri, val ai: Boolean, val stems: StemsFile) : StemState()
-    data class Failed(val uri: Uri, val ai: Boolean, val reason: String) : StemState()
+    data class Downloading(val uri: Uri, val percent: Int) : StemState()
+    data class Separating(val uri: Uri, val percent: Int) : StemState()
+    data class Ready(val uri: Uri, val stems: StemsFile) : StemState()
+    data class Failed(val uri: Uri, val reason: String) : StemState()
 }
 
 /** WAV de 8 canais (drums, bass, other, vocals × L/R) + quais stems estão praticamente em silêncio. */
@@ -51,7 +51,7 @@ object StemSeparator {
     private const val SEG = 343_980 // janela do modelo: 7,8 s
     private const val STRIDE = SEG * 3 / 4 // 25% de sobreposição, como o Demucs
     private const val CHANNELS = StemMixer.STEMS * 2
-    private const val CACHE_KEEP = 6 // shortcut: 3 últimas músicas × (com IA + sem IA), ~85 MB/min cada; virar configuração se pedirem
+    private const val CACHE_KEEP = 3 // shortcut: guarda só as 3 últimas músicas separadas (~85 MB/min cada); virar configuração se pedirem
 
     // O modelo vem embutido no AAB (asset pack "model_pack", install-time). O download só existe para
     // instalações sem o pacote (APK de desenvolvimento) e usa a cópia publicada no GitHub deste repositório.
@@ -104,8 +104,8 @@ object StemSeparator {
     }
 
     /** Stems já separados desta música: primeiro na pasta escolhida, depois no armazenamento do app. */
-    fun cached(context: Context, uri: Uri, ai: Boolean): StemsFile? {
-        val key = key(context, uri, ai) ?: return null
+    fun cached(context: Context, uri: Uri): StemsFile? {
+        val key = key(context, uri) ?: return null
         try {
             treeDir(context, key, create = false)?.let { d ->
                 val wav = d.findFile("stems.wav")
@@ -130,21 +130,21 @@ object StemSeparator {
     private fun parseSilent(text: String?): BooleanArray? =
         text?.trim()?.split(',')?.map { it == "1" }?.toBooleanArray()?.takeIf { it.size == StemMixer.STEMS }
 
-    /** Apaga só a versão [ai] dos elementos desta música (pasta escolhida e app). Não chamar na main thread. */
-    fun delete(context: Context, uri: Uri, ai: Boolean) {
-        val key = key(context, uri, ai) ?: return
+    /** Apaga os elementos desta música (pasta escolhida e armazenamento do app). Não chamar na main thread. */
+    fun delete(context: Context, uri: Uri) {
+        val key = key(context, uri) ?: return
         try { treeDir(context, key, create = false)?.delete() } catch (e: Exception) { Log.w(TAG, "falha ao apagar na pasta: $e") }
         File(stemsRoot(context), key).deleteRecursively()
         val s = _state.value
-        if (s is StemState.Ready && s.uri == uri && s.ai == ai) _state.value = StemState.Idle
+        if (s is StemState.Ready && s.uri == uri) _state.value = StemState.Idle
     }
 
     @Synchronized
-    fun start(context: Context, uri: Uri, ai: Boolean) {
+    fun start(context: Context, uri: Uri) {
         if (worker?.isAlive == true) return
         val app = context.applicationContext
         cancelled = false
-        worker = Thread({ run(app, uri, ai) }, "StemSeparator").apply { start() }
+        worker = Thread({ run(app, uri) }, "StemSeparator").apply { start() }
     }
 
     fun cancel() {
@@ -156,18 +156,18 @@ object StemSeparator {
         if (worker?.isAlive != true) _state.value = StemState.Idle
     }
 
-    private fun run(context: Context, uri: Uri, ai: Boolean) {
+    private fun run(context: Context, uri: Uri) {
         try {
-            cached(context, uri, ai)?.let { _state.value = StemState.Ready(uri, ai, it); return }
-            if (ai && !isModelReady(context)) download(context, uri)
-            _state.value = StemState.Separating(uri, ai, 0)
-            val stems = separate(context, uri, ai)
-            _state.value = StemState.Ready(uri, ai, stems)
+            cached(context, uri)?.let { _state.value = StemState.Ready(uri, it); return }
+            if (!isModelReady(context)) download(context, uri)
+            _state.value = StemState.Separating(uri, 0)
+            val stems = separate(context, uri)
+            _state.value = StemState.Ready(uri, stems)
         } catch (e: InterruptedException) {
             _state.value = StemState.Idle
         } catch (t: Throwable) {
             Log.e(TAG, "falha na separação", t)
-            _state.value = StemState.Failed(uri, ai, t.message ?: t.javaClass.simpleName)
+            _state.value = StemState.Failed(uri, t.message ?: t.javaClass.simpleName)
         }
     }
 
@@ -235,39 +235,15 @@ object StemSeparator {
         }
     }
 
-    private fun separate(context: Context, uri: Uri, ai: Boolean): StemsFile {
+    private fun separate(context: Context, uri: Uri): StemsFile {
         val pcm = StereoDecoder.decode(context, uri) { cancelled }
-        val key = key(context, uri, ai) ?: throw IllegalStateException("música sem identificador")
+        val total = pcm.framesAt(SAMPLE_RATE)
+        val windows = (total + STRIDE - 1) / STRIDE
+
+        val key = key(context, uri) ?: throw IllegalStateException("música sem identificador")
         val dir = File(stemsRoot(context), key)
         dir.mkdirs()
         val tmp = File(dir, "stems.wav.part")
-        val sumSq = DoubleArray(StemMixer.STEMS)
-        var total = 0L
-        val progress = { pct: Int -> _state.value = StemState.Separating(uri, ai, pct) }
-        try {
-            WavWriter(tmp, CHANNELS, if (ai) SAMPLE_RATE else pcm.sampleRate).use { wav ->
-                val emit = { frames: FloatArray, n: Int ->
-                    for (t in 0 until n) for (s in 0 until StemMixer.STEMS) {
-                        val l = frames[t * CHANNELS + s * 2]
-                        val r = frames[t * CHANNELS + s * 2 + 1]
-                        sumSq[s] += (l * l + r * r).toDouble()
-                    }
-                    total += n
-                    wav.write(frames, n)
-                }
-                if (ai) runModel(context, pcm, progress, emit) else DspSeparator.separate(pcm, { cancelled }, progress, emit)
-            }
-        } catch (t: Throwable) {
-            tmp.delete()
-            throw t
-        }
-        return finish(context, key, dir, tmp, sumSq, total)
-    }
-
-    /** HTDemucs em janelas de 7,8 s com overlap-add; emite os quadros prontos a 44,1 kHz. */
-    private fun runModel(context: Context, pcm: StereoPcm, progress: (Int) -> Unit, emit: (FloatArray, Int) -> Unit) {
-        val total = pcm.framesAt(SAMPLE_RATE)
-        val windows = (total + STRIDE - 1) / STRIDE
         val env = OrtEnvironment.getEnvironment()
         val opts = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(getIntraThreads())
@@ -277,37 +253,48 @@ object StemSeparator {
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT)
             addXnnpack(mapOf("intra_op_num_threads" to getIntraThreads().toString()))
         }
+        val sumSq = DoubleArray(StemMixer.STEMS)
         try {
             openSession(context, env, opts).use { session ->
                 val inputName = session.inputNames.first()
                 val inBuf = ByteBuffer.allocateDirect(2 * SEG * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
                 val pred = FloatArray(CHANNELS * SEG)
                 val ola = OverlapAdd(CHANNELS, SEG, STRIDE)
-                for (k in 0 until windows) {
-                    checkCancel()
-                    val offset = k * STRIDE
-                    inBuf.clear()
-                    for (c in 0 until 2) for (t in 0 until SEG) {
-                        val i = offset + t
-                        inBuf.put(if (i < total) pcm.sampleAt(c, i, SAMPLE_RATE) else 0f)
-                    }
-                    inBuf.rewind()
-                    OnnxTensor.createTensor(env, inBuf, longArrayOf(1, 2, SEG.toLong())).use { input ->
-                        session.run(mapOf(inputName to input)).use { res ->
-                            (res.get(0) as OnnxTensor).floatBuffer.get(pred) // [1,4,2,SEG] = canal-maior com 8 canais
+                WavWriter(tmp, CHANNELS, SAMPLE_RATE).use { wav ->
+                    for (k in 0 until windows) {
+                        checkCancel()
+                        val offset = k * STRIDE
+                        inBuf.clear()
+                        for (c in 0 until 2) for (t in 0 until SEG) {
+                            val i = offset + t
+                            inBuf.put(if (i < total) pcm.sampleAt(c, i, SAMPLE_RATE) else 0f)
                         }
+                        inBuf.rewind()
+                        OnnxTensor.createTensor(env, inBuf, longArrayOf(1, 2, SEG.toLong())).use { input ->
+                            session.run(mapOf(inputName to input)).use { res ->
+                                (res.get(0) as OnnxTensor).floatBuffer.get(pred) // [1,4,2,SEG] = canal-maior com 8 canais
+                            }
+                        }
+                        val count = minOf(STRIDE, total - offset)
+                        ola.push(pred, count) { frames, n ->
+                            for (t in 0 until n) for (s in 0 until StemMixer.STEMS) {
+                                val l = frames[t * CHANNELS + s * 2]
+                                val r = frames[t * CHANNELS + s * 2 + 1]
+                                sumSq[s] += (l * l + r * r).toDouble()
+                            }
+                            wav.write(frames, n)
+                        }
+                        _state.value = StemState.Separating(uri, (k + 1) * 100 / windows)
                     }
-                    ola.push(pred, minOf(STRIDE, total - offset), emit)
-                    progress((k + 1) * 100 / windows)
                 }
             }
+        } catch (t: Throwable) {
+            tmp.delete()
+            throw t
         } finally {
             opts.close()
         }
-    }
 
-    /** Marca os stems em silêncio, publica o WAV e (se houver) move para a pasta escolhida. */
-    private fun finish(context: Context, key: String, dir: File, tmp: File, sumSq: DoubleArray, total: Long): StemsFile {
         val rms = sumSq.map { sqrt(it / (2.0 * total)) }
         val loudest = rms.maxOrNull() ?: 0.0
         // Stem < 3% do mais alto (~−30 dB) é tratado como ausente (ex.: sem voz numa instrumental).
@@ -365,18 +352,20 @@ object StemSeparator {
 
     private fun stemsRoot(context: Context) = File(context.cacheDir, "stems")
 
-    /** Chave = URI + tamanho do arquivo (muda se o arquivo for trocado); a versão sem IA leva "-dsp". */
-    private fun key(context: Context, uri: Uri, ai: Boolean): String? {
+    /** Chave = URI + tamanho do arquivo (muda se o arquivo for trocado). */
+    private fun key(context: Context, uri: Uri): String? {
         val size = try {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
                 if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L
             } ?: -1L
         } catch (_: Exception) { -1L }
         return MessageDigest.getInstance("SHA-1").digest("$uri|$size".toByteArray())
-            .joinToString("") { "%02x".format(it) } + if (ai) "" else "-dsp"
+            .joinToString("") { "%02x".format(it) }
     }
 
     private fun trimCache(context: Context) {
+        // "-dsp": sobra da separação sem IA, que saiu do app
+        stemsRoot(context).listFiles()?.filter { it.name.endsWith("-dsp") }?.forEach { it.deleteRecursively() }
         stemsRoot(context).listFiles()?.sortedByDescending { it.lastModified() }?.drop(CACHE_KEEP)?.forEach { it.deleteRecursively() }
     }
 }

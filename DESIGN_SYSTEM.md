@@ -246,7 +246,6 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - Trocar de música **não interrompe** a separação: ela termina em segundo plano; o cartão da outra música mostra "Separando outra música… N%" com o botão desabilitado.
 - Com os elementos prontos: linhas solo/mudo/volume e o botão **Limpar elementos** só com ícone (`ic_delete` 18dp `text_secondary`, IconButton 48dp `bg/icon-button`; toque longo mostra o balão), que apaga os arquivos da música atual e volta ao áudio original sem parar a reprodução.
 - Botões tonais `bg/icon-button`, altura 48dp, raio `radius/pill`, lado a lado com 8dp entre eles.
-- **Seletor de versão** logo abaixo do título: `MaterialButtonToggleGroup` com **Com IA** | **Sem IA**, cada um metade da largura, 48dp, contorno `outline`; o escolhido usa texto `accent` sobre `accent/light`, o outro `text_secondary`. Versão já separada ganha `ic_check` 18dp. Cada versão é separada, guardada e apagada à parte (o botão de limpar apaga só a escolhida); trocar de versão mantém a posição e a mesa (solo/mudo/volume) para comparar o mesmo trecho.
 
 ### 4.12 Tela de Configurações
 - Activity própria (não diálogo), aberta pelo item **Configurações** do menu da toolbar; toolbar `bg/base` com `ic_arrow_back` ("Voltar").
@@ -351,9 +350,12 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
+<<<<<<< HEAD
 | 1.15 | 2026-11-29 | Toque longo em todo botão mostra a dica (4.15); barra do BPM com a espessura da barra da música (6dp); Limpar elementos só com ícone. |
 | 1.14 | 2026-11-29 | Cartão Estrutura: Apagar e Editar à esquerda, Analisar ou os botões de frase à direita, numa linha só. |
 | 1.13 | 2026-11-29 | Cartão Elementos: seletor Com IA / Sem IA, cada versão separada e apagada à parte, para comparar. |
+=======
+>>>>>>> parent of fedac98 (Elementos com IA e sem IA: separação por filtros (HPSS + centro do estéreo + grave) ao lado do HTDemucs, seletor para comparar e limpar cada versão à parte)
 | 1.12 | 2026-11-29 | Estrutura sempre no formato da edição manual (análise e catálogo do GitHub); gênero no título do cartão; legenda das cores no balão; botão Como preencher. |
 | 1.11 | 2026-11-29 | Apagar análise e Estrutura manual viram botões só de ícone lado a lado; toque longo mostra o balão. |
 | 1.10 | 2026-11-28 | Ícone de informação com balão (4.15) no lugar do texto explicativo dos cartões Estrutura e Elementos. |
