@@ -22,6 +22,16 @@ Workflow: `.github/workflows/android.yml`
   - `PLAY_ENABLED=true` liga o deploy.
   - `PLAY_STATUS=completed` (desde 30/11/2026): cada push na main publica no Alpha e já envia para revisão pela API, sem passar pelo Play Console. Com `draft`, o push só cria rascunho.
 
+## Publicar desta máquina (API, sem CI)
+
+```powershell
+python publish_play.py              # alpha, já enviado para revisão
+python publish_play.py alpha --draft # só rascunho
+python publish_play.py production
+```
+
+Gera o AAB assinado com a chave de `%USERPROFILE%\.beattrack-upload\`, usa o próximo versionCode acima do que já está no Play e envia pela conta de serviço. Precisa de `pip install google-auth requests`.
+
 ## Falta (só na Play Console, uma vez)
 
 1. **Conteúdo do app** (*Política → Conteúdo do app*): política de privacidade, classificação etária, segurança dos dados (o app não coleta nada), público-alvo e anúncios (não tem).
