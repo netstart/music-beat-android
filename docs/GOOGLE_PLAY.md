@@ -20,7 +20,7 @@ Workflow: `.github/workflows/android.yml`
 - **Secrets no GitHub:** `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD` e `PLAY_SERVICE_ACCOUNT_JSON`.
 - **Variáveis no GitHub:**
   - `PLAY_ENABLED=true` liga o deploy.
-  - `PLAY_STATUS=draft`: o app ainda está em rascunho no Play, que só aceita versões `draft` por enquanto.
+  - `PLAY_STATUS=completed` (desde 30/11/2026): cada push na main publica no Alpha e já envia para revisão pela API, sem passar pelo Play Console. Com `draft`, o push só cria rascunho.
 
 ## Falta (só na Play Console, uma vez)
 
