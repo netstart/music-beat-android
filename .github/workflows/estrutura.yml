@@ -1,6 +1,7 @@
 # Estrutura de música: uma por música, nunca duplicada. O id (título + artista, igual ao app) é a chave:
 # structures/<id>/breakdown.json e a branch estrutura/<id>.
-# - Issue aberta: avisa se a música já está no catálogo (main) ou num pull request aberto.
+# - Issue aberta: anexa a estrutura enviada (estrutura-<id>-issue<N>.json no release "estruturas", link em comentário)
+#   e avisa se a música já está no catálogo (main) ou num pull request aberto.
 # - Rótulo estrutura-aprovada (só o mantenedor aplica): igual à main → fecha a issue; PR aberto da música → atualiza
 #   a branch e fecha a issue como duplicada; senão abre PR (Adiciona/Atualiza estrutura).
 # Título/corpo da issue são entrada não confiável: só via env, nunca ${{ }} dentro do shell. Sem testes aqui (AGENTS.md).
@@ -41,7 +42,15 @@ jobs:
             if [ -n "$msg" ]; then msg+=$'\n\n'; fi
             msg+="Já há um pull request aberto para esta música: $pr — aprovar esta issue atualiza esse PR e fecha esta issue como duplicada."
           fi
-          if [ -n "$msg" ]; then gh issue comment "$NUMBER" --body "$msg"; fi
+          # Anexo: a estrutura enviada vira um arquivo no release "estruturas" (o GitHub não aceita anexo em issue pela API).
+          file="estrutura-$id-issue$NUMBER.json"
+          node .github/scripts/estrutura-from-issue.mjs --anexo "$file" > /dev/null
+          gh release view estruturas > /dev/null 2>&1 || gh release create estruturas --prerelease \
+            --title "Estruturas enviadas" --notes "Arquivos das estruturas enviadas pelo app (uma por issue)."
+          gh release upload estruturas "$file" --clobber
+          anexo="Arquivo da estrutura: https://github.com/$REPO/releases/download/estruturas/$file"
+          if [ -n "$msg" ]; then msg="$anexo"$'\n\n'"$msg"; else msg="$anexo"; fi
+          gh issue comment "$NUMBER" --body "$msg"
 
   pr:
     if: github.event.action == 'labeled' && github.event.label.name == 'estrutura-aprovada'

@@ -1,5 +1,6 @@
 // Lê o corpo de uma issue do formulário estrutura.yml e grava structures/songs.json + structures/<id>/breakdown.json.
-// Uso: ISSUE_BODY="..." node .github/scripts/estrutura-from-issue.mjs [--id]   → imprime o id (com --id, só valida e não grava).
+// Uso: ISSUE_BODY="..." node .github/scripts/estrutura-from-issue.mjs [--id | --anexo <arquivo>]   → imprime o id
+// (com --id, só valida e não grava; com --anexo, grava só o arquivo anexo da issue).
 // O id sai de título + artista, igual ao app (ManualStructure.slug): sem acento, minúsculo, só [a-z0-9].
 // Assim a mesma música cai sempre no mesmo arquivo, e um novo envio edita o existente em vez de duplicar.
 import fs from 'node:fs';
@@ -30,6 +31,13 @@ for (const s of breakdown.sections) {
   if (s.phrases === undefined) throw new Error(`seção "${s.title}" sem phrases`);
 }
 if (process.argv.includes('--id')) {
+  console.log(id);
+  process.exit(0);
+}
+// --anexo <arquivo>: grava a estrutura enviada num JSON único (anexo da issue) e não toca em structures/.
+const anexo = process.argv.indexOf('--anexo');
+if (anexo >= 0) {
+  fs.writeFileSync(process.argv[anexo + 1], JSON.stringify({ songs: { [id]: song }, breakdown }, null, 2) + '\n');
   console.log(id);
   process.exit(0);
 }

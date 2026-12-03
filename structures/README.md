@@ -12,7 +12,9 @@ Estruturas de músicas feitas à mão no BeatTrack (**Estrutura manual**), no me
 se o id `título + artista` estiver aqui, o `breakdown.json` dela. Manual de edição: [docs/MANUAL_ESTRUTURA.md](../docs/MANUAL_ESTRUTURA.md).
 
 **Como contribuir:** no app, *Estrutura manual → Enviar para o GitHub*. Isso abre uma issue pública já preenchida
-(formulário `.github/ISSUE_TEMPLATE/estrutura.yml`). Depois de revisada, o rótulo `estrutura-aprovada` faz o
+(formulário `.github/ISSUE_TEMPLATE/estrutura.yml`). Ao abrir, o workflow anexa a estrutura enviada como arquivo
+(`estrutura-<id>-issue<N>.json` no release [`estruturas`](https://github.com/netstart/music-beat-android/releases/tag/estruturas))
+e comenta o link na issue, para baixar depois. Depois de revisada, o rótulo `estrutura-aprovada` faz o
 workflow `estrutura.yml` abrir um pull request com os arquivos aqui.
 
 **Uma estrutura por música:** o id (título + artista, sem acento nem caixa) é a chave. Se a música já está aqui,
