@@ -225,6 +225,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 - **Um toque toca a música** (como em todo player); tocar na que já toca não reinicia.
 - Ícone é clicável: se tocando → pausa; se não → inicia reprodução.
 - Modo de ordenação: **Título** (A→Z), **Artista** (A→Z + título), **Manual** (drag com long-press).
+- **Segurar e arrastar** reordena em qualquer modo: em Título/Artista passa para Manual a partir da ordem atual. Segurar e soltar sem mover abre o menu de apagar (no TalkBack, a ação de toque longo apaga). A fila (próxima/anterior, Tocar todas) segue a ordem da lista.
 - Toque no rótulo de ordenação (alvo ≥ 48dp) abre a escolha. Modo e ordem manual ficam salvos no aparelho (`SharedPreferences` `song_sort`); músicas novas entram no fim da ordem manual.
 - Handle de drag (`ic_drag`) visível apenas no modo **Manual**.
 - **Pesquisa** no topo da lista aberta: campo `ManualField` com `ic_search` e limpar (X); filtra título ou artista enquanto digita, sem mudar a ordem.
@@ -304,7 +305,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
   - `playNextInQueue()` avança para próxima música; quando `isLoopingAll=true` e na última → volta à primeira.
   - Exclusão mútua: ativar um desativa o outro.
 - **GestureDetector**: `onDown` retorna `true`; `onSingleTapUp` = tocar (sem esperar duplo toque). Implementado via `RecyclerView.OnItemTouchListener` com `onInterceptTouchEvent` e `onTouchEvent` (não `SimpleOnItemTouchListener`).
-- **Drag-and-drop**: `ItemTouchHelper.SimpleCallback(UP|DOWN, 0)`, `isLongPressDragEnabled` retorna `true` apenas no modo **Manual**.
+- **Drag-and-drop**: `ItemTouchHelper.SimpleCallback(UP|DOWN, RIGHT)`, long-press sempre arrasta; ao iniciar fora do modo **Manual**, troca para Manual mantendo a ordem atual.
 
 ---
 
@@ -351,6 +352,7 @@ Cores categóricas para **identificar dados** (uma cor por tipo de seção, como
 |---|---|---|
 | 1.0 | 2026-09-01 | Criação do design system a partir da pesquisa de mercado (Spotify, Apple Music, YouTube Music, Poweramp, Retro Music; Material 3/Material You). |
 | 1.1 | 2026-09-03 | Hero card com controles à direita em layout horizontal. Botão "Original" abaixo de − e +. Botões do rodapé agora só ícone (IconButton.Filled, sem texto). Botão "Tocar todas em sequência" adicionado com exclusão mútua com "Repetir". Lista de músicas do dispositivo com RecyclerView funcional, double-tap para tocar, ícone play/pause por item. Tempo atual/total em tempo real. |
+| 1.18 | 2026-12-09 | Segurar e arrastar uma música reordena em qualquer modo (vira Manual, ordem salva no aparelho). |
 | 1.17 | 2026-11-30 | Pesquisa no topo da lista de músicas (4.7): filtra por título ou artista enquanto digita. |
 | 1.16 | 2026-11-30 | Sai a separação Sem IA: o cartão Elementos volta a ter só a separação com IA. |
 | 1.15 | 2026-11-29 | Toque longo em todo botão mostra a dica (4.15); barra do BPM com a espessura da barra da música (6dp); Limpar elementos só com ícone. |

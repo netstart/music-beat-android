@@ -33,6 +33,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.activity.OnBackPressedCallback
@@ -217,10 +218,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                binding.root.setOnLongClickListener { view ->
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    showDeleteMenu(view, song, position)
-                    true
+                // toque longo no toque vira arrasto (ItemTouchHelper); no TalkBack continua apagando
+                ViewCompat.replaceAccessibilityAction(binding.root, AccessibilityActionCompat.ACTION_LONG_CLICK, getString(R.string.menu_delete_song)) { _, _ ->
+                    confirmDeleteSong(song, position); true
                 }
 
                 if (isPlaying) {
@@ -457,8 +457,10 @@ class MainActivity : AppCompatActivity() {
         itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
             ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.RIGHT
         ) {
+            private var dragging = false
+            private var dragMoved = false
             override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
-                if (sortMode != SortMode.MANUAL) return false
+                dragMoved = true
                 songAdapter.moveItem(vh.adapterPosition, target.adapterPosition)
                 return true
             }
@@ -486,10 +488,24 @@ class MainActivity : AppCompatActivity() {
                 }
                 updateEmptyState()
             }
-            override fun isLongPressDragEnabled(): Boolean = sortMode == SortMode.MANUAL
+            // segurar sempre arrasta; arrastar em Título/Artista passa para Manual a partir da ordem atual
+            override fun onSelectedChanged(vh: RecyclerView.ViewHolder?, actionState: Int) {
+                super.onSelectedChanged(vh, actionState)
+                if (actionState != ItemTouchHelper.ACTION_STATE_DRAG || vh == null) return
+                dragging = true; dragMoved = false
+                BottomSheetBehavior.from(binding.songSheet).isDraggable = false // senão o painel rouba o arrasto
+                vh.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                if (sortMode != SortMode.MANUAL) { saveManualOrder(); applySortMode(SortMode.MANUAL) }
+            }
             override fun clearView(rv: RecyclerView, vh: RecyclerView.ViewHolder) {
                 super.clearView(rv, vh)
-                if (sortMode == SortMode.MANUAL) saveManualOrder()
+                if (!dragging) return // fim de swipe, não de arrasto
+                dragging = false
+                BottomSheetBehavior.from(binding.songSheet).isDraggable = true
+                if (dragMoved) { saveManualOrder(); return }
+                // segurou e soltou sem mover: menu de apagar, como antes
+                val pos = vh.adapterPosition
+                songAdapter.getSongAt(pos)?.let { showDeleteMenu(vh.itemView, it, pos) }
             }
             override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float = 0.4f
             override fun onChildDraw(c: android.graphics.Canvas, rv: RecyclerView, vh: RecyclerView.ViewHolder, dX: Float, dY: Float, actionState: Int, isCurrentlyActive: Boolean) {
